@@ -1,5 +1,9 @@
 'use strict';
 
+const rootPrefix = (document.body && document.body.dataset.root) || '.';
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Mobile navigation drawer
 const menuButton = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#navigation');
 function closeMenu() {
@@ -26,152 +30,230 @@ if (menuButton && navigation) {
   });
 }
 
-// Infinite 3D Coverflow Auto-Gliding Product Showcase (100% clickable + hover pause + drag + arrows)
-const carousel = document.querySelector('[data-lux-carousel]');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-if (carousel) {
-  const track = carousel.querySelector('[data-lux-track]');
-  const plates = [...carousel.querySelectorAll('.lux-plate')];
-  const prevBtn = carousel.querySelector('[data-lux-prev]');
-  const nextBtn = carousel.querySelector('[data-lux-next]');
+// Header Category Dropdown List ([data-nav-dropdown])
+document.querySelectorAll('[data-nav-dropdown]').forEach(dd => {
+  const trigger = dd.querySelector('.nav-dropdown-trigger');
+  const menu = dd.querySelector('.nav-dropdown-menu');
+  if (!trigger || !menu) return;
+  let hoverTimer = null;
+  let openedByHoverAt = 0;
 
-  if (track && plates.length) {
-    carousel.classList.add('is-carousel');
-
-    let step = 276;
-    let stageWidth = carousel.clientWidth || innerWidth;
-    let offset = 0;
-    let currentSpeed = reducedMotion.matches ? 0 : 42;
-    let nudgeRemaining = 0;
-    let isHoveredStage = false;
-    let hoveredPlate = null;
-    let isPointerDown = false;
-    let dragged = false;
-    let startX = 0;
-    let lastX = 0;
-    let suppressClickUntil = 0;
-    let lastTime = performance.now();
-
-    function measure() {
-      stageWidth = carousel.clientWidth || innerWidth;
-      step = innerWidth <= 760 ? 224 : innerWidth <= 980 ? 248 : 276;
-    }
-
-    function renderPlates() {
-      const total = plates.length * step;
-      const maxVisible = Math.max(stageWidth * 0.56, step * 2.4);
-
-      for (let i = 0; i < plates.length; i++) {
-        const plate = plates[i];
-        const raw = (((i * step - offset) % total) + total) % total;
-        const dx = raw > total * 0.5 ? raw - total : raw;
-        const absDx = Math.abs(dx);
-        const norm = Math.max(-1.35, Math.min(1.35, dx / (step * 2.15)));
-        const absNorm = Math.abs(norm);
-        const isHot = hoveredPlate === plate;
-
-        const scale = (1.13 - absNorm * 0.2) + (isHot ? 0.045 : 0);
-        const rotY = isHot ? 0 : -norm * 13.5;
-        const tz = (1 - absNorm) * 44 - 14 + (isHot ? 32 : 0);
-        const ty = Math.pow(absNorm, 1.55) * 24 - 6 + (isHot ? -8 : 0);
-        const opacity = absDx >= maxVisible ? 0 : Math.min(1, (maxVisible - absDx) / (step * 0.65));
-        const zIndex = isHot ? 55 : Math.round(40 - absNorm * 24);
-
-        plate.style.transform = `translate3d(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${ty.toFixed(1)}px), ${tz.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-        plate.style.opacity = opacity.toFixed(3);
-        plate.style.zIndex = String(zIndex);
-        plate.style.pointerEvents = opacity > 0.25 ? 'auto' : 'none';
-        plate.classList.toggle('is-center', absDx < step * 0.45);
-      }
-    }
-
-    function tick(now) {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
-
-      const autoSpeed = reducedMotion.matches ? 0 : 42;
-      const targetSpeed = (isHoveredStage || isPointerDown) ? 0 : autoSpeed;
-      currentSpeed += (targetSpeed - currentSpeed) * Math.min(1, dt * 7);
-
-      if (!isPointerDown) {
-        offset += currentSpeed * dt;
-        if (Math.abs(nudgeRemaining) > 0.15) {
-          const delta = nudgeRemaining * Math.min(1, dt * 8.5);
-          offset += delta;
-          nudgeRemaining -= delta;
-        } else {
-          nudgeRemaining = 0;
-        }
-      }
-
-      renderPlates();
-      requestAnimationFrame(tick);
-    }
-
-    plates.forEach(plate => {
-      plate.addEventListener('pointerenter', () => { hoveredPlate = plate; });
-      plate.addEventListener('pointerleave', () => { if (hoveredPlate === plate) hoveredPlate = null; });
-      plate.addEventListener('focus', () => { isHoveredStage = true; hoveredPlate = plate; });
-      plate.addEventListener('blur', () => { isHoveredStage = false; if (hoveredPlate === plate) hoveredPlate = null; });
-    });
-
-    carousel.addEventListener('pointerenter', () => { isHoveredStage = true; });
-    carousel.addEventListener('pointerleave', () => { isHoveredStage = false; hoveredPlate = null; });
-
-    track.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return;
-      isPointerDown = true;
-      dragged = false;
-      startX = e.clientX;
-      lastX = e.clientX;
-      nudgeRemaining = 0;
-    });
-
-    addEventListener('pointermove', e => {
-      if (!isPointerDown) return;
-      const dx = e.clientX - lastX;
-      lastX = e.clientX;
-      if (!dragged && Math.abs(e.clientX - startX) > 8) {
-        dragged = true;
-        carousel.classList.add('is-dragging');
-      }
-      if (dragged) {
-        offset -= dx * 1.15;
-      }
-    });
-
-    function endDrag() {
-      if (!isPointerDown) return;
-      isPointerDown = false;
-      carousel.classList.remove('is-dragging');
-      if (dragged) {
-        suppressClickUntil = performance.now() + 260;
-      }
-    }
-
-    addEventListener('pointerup', endDrag);
-    addEventListener('pointercancel', endDrag);
-
-    track.addEventListener('click', e => {
-      if (performance.now() < suppressClickUntil) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, true);
-
-    if (prevBtn) {
-      prevBtn.addEventListener('click', () => { nudgeRemaining -= step; });
-    }
-    if (nextBtn) {
-      nextBtn.addEventListener('click', () => { nudgeRemaining += step; });
-    }
-
-    addEventListener('resize', () => { measure(); renderPlates(); });
-    measure();
-    renderPlates();
-    requestAnimationFrame(tick);
+  function setOpen(open) {
+    dd.classList.toggle('is-open', open);
+    trigger.setAttribute('aria-expanded', String(open));
+    menu.hidden = !open;
   }
+
+  trigger.addEventListener('click', e => {
+    e.stopPropagation();
+    if (!menu.hidden && Date.now() - openedByHoverAt < 450) {
+      openedByHoverAt = 0;
+      return;
+    }
+    setOpen(menu.hidden);
+  });
+
+  dd.addEventListener('pointerenter', e => {
+    if (e.pointerType !== 'mouse' || window.innerWidth <= 860 || !matchMedia('(hover: hover)').matches) return;
+    clearTimeout(hoverTimer);
+    if (menu.hidden) {
+      openedByHoverAt = Date.now();
+      setOpen(true);
+    }
+  });
+
+  dd.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'mouse' || window.innerWidth <= 860 || !matchMedia('(hover: hover)').matches) return;
+    hoverTimer = setTimeout(() => setOpen(false), 140);
+  });
+
+  document.addEventListener('click', e => {
+    if (!dd.contains(e.target) && !menu.hidden) setOpen(false);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !menu.hidden) {
+      setOpen(false);
+      trigger.focus();
+    }
+  });
+});
+
+// Shared Search Index loader & matcher (for Global Modal + Homepage Quick Finder)
+let searchIndexCache = null;
+let searchIndexPromise = null;
+function loadSearchIndex() {
+  if (searchIndexCache) return Promise.resolve(searchIndexCache);
+  if (!searchIndexPromise) {
+    searchIndexPromise = fetch(rootPrefix + '/search-index.json')
+      .then(r => (r.ok ? r.json() : []))
+      .then(data => {
+        searchIndexCache = Array.isArray(data) ? data : [];
+        return searchIndexCache;
+      })
+      .catch(() => []);
+  }
+  return searchIndexPromise;
 }
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function resolvePath(p) {
+  if (!p) return '#';
+  if (/^https?:\/\//i.test(p)) return p;
+  return p.startsWith('/') ? rootPrefix + p : p;
+}
+
+function filterSearchItems(items, query, category) {
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return items.filter(item => {
+    if (category && category !== 'all' && item.category !== category) return false;
+    if (!tokens.length) return true;
+    const hay = (item.code + ' ' + item.label + ' ' + item.categoryName).toLowerCase();
+    return tokens.every(t => hay.includes(t));
+  });
+}
+
+function renderSearchCards(container, matches, maxShow = 24) {
+  if (!matches.length) {
+    container.innerHTML = '<p class="search-empty">ไม่พบสินค้าที่ตรงกับคำค้นหา ลองค้นหาด้วยรหัสอื่น (เช่น WORK-0021, PWRB-0001) หรือเปลี่ยนหมวดสินค้า</p>';
+    return;
+  }
+  container.innerHTML = matches.slice(0, maxShow).map(item => `
+    <article class="search-card">
+      <a class="search-card-thumb" href="${resolvePath(item.quoteUrl)}">
+        <img src="${resolvePath(item.image)}" alt="${escapeHtml(item.label)} รหัส ${escapeHtml(item.code)}" width="240" height="240" loading="lazy">
+        ${item.count > 1 ? `<span>${item.count} ภาพ</span>` : ''}
+      </a>
+      <div class="search-card-body">
+        <div class="search-card-meta">
+          <span class="search-card-code">${escapeHtml(item.code)}</span>
+          <span class="search-card-cat">${escapeHtml(item.categoryName)}</span>
+        </div>
+        <h3>${escapeHtml(item.label)}</h3>
+        <div class="search-card-actions">
+          <a class="search-act-quote" href="${resolvePath(item.quoteUrl)}">สอบถามรุ่นนี้ ↗</a>
+          <a class="search-act-cat" href="${resolvePath(item.pageUrl)}">ดูในหมวด</a>
+        </div>
+      </div>
+    </article>`).join('');
+}
+
+// Global Search Modal ([data-search-modal])
+const searchModal = document.querySelector('[data-search-modal]');
+if (searchModal) {
+  const input = searchModal.querySelector('[data-global-search-input]');
+  const catSelect = searchModal.querySelector('[data-global-search-cat]');
+  const statusEl = searchModal.querySelector('[data-global-search-status]');
+  const resultsEl = searchModal.querySelector('[data-global-search-results]');
+  let lastTrigger = null;
+
+  async function runGlobalSearch() {
+    const items = await loadSearchIndex();
+    const q = input.value;
+    const cat = catSelect.value;
+    const matches = filterSearchItems(items, q, cat);
+    if (!q.trim() && cat === 'all') {
+      statusEl.textContent = `แสดงสินค้าไฮไลต์บางส่วนจากทั้งหมด ${items.length} รายการ — พิมพ์รหัสหรือชื่อสินค้าเพื่อค้นหา`;
+      renderSearchCards(resultsEl, items.slice(0, 12), 12);
+    } else {
+      const shown = Math.min(matches.length, 24);
+      statusEl.textContent = matches.length > 24
+        ? `พบ ${matches.length} รายการ (แสดง ${shown} รายการแรก)`
+        : `พบ ${matches.length} รายการ`;
+      renderSearchCards(resultsEl, matches, 24);
+    }
+  }
+
+  function openSearch(trigger) {
+    lastTrigger = trigger || document.activeElement;
+    searchModal.hidden = false;
+    document.body.classList.add('search-open');
+    closeMenu();
+    runGlobalSearch();
+    setTimeout(() => input.focus(), 30);
+  }
+
+  function closeSearch() {
+    searchModal.hidden = true;
+    document.body.classList.remove('search-open');
+    if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+  }
+
+  document.querySelectorAll('[data-search-open]').forEach(btn => {
+    btn.addEventListener('click', () => openSearch(btn));
+  });
+  searchModal.querySelectorAll('[data-search-close]').forEach(el => {
+    el.addEventListener('click', closeSearch);
+  });
+  input.addEventListener('input', runGlobalSearch);
+  catSelect.addEventListener('change', runGlobalSearch);
+  searchModal.querySelectorAll('[data-search-chip]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      input.value = chip.dataset.searchChip;
+      catSelect.value = 'all';
+      runGlobalSearch();
+      input.focus();
+    });
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !searchModal.hidden) {
+      closeSearch();
+    } else if ((e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && searchModal.hidden) {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      e.preventDefault();
+      openSearch();
+    }
+  });
+}
+
+// Homepage Quick Finder Bar ([data-inline-finder])
+document.querySelectorAll('[data-inline-finder]').forEach(finder => {
+  const input = finder.querySelector('[data-inline-search-input]');
+  const select = finder.querySelector('[data-inline-cat-select]');
+  const goBtn = finder.querySelector('[data-inline-cat-go]');
+  const wrap = finder.querySelector('[data-inline-results-wrap]');
+  const statusEl = finder.querySelector('[data-inline-search-status]');
+  const resultsEl = finder.querySelector('[data-inline-search-results]');
+  const clearBtn = finder.querySelector('[data-inline-clear]');
+
+  async function updateFinder() {
+    const q = input.value;
+    const cat = select.value;
+    const selectedOpt = select.selectedOptions[0];
+    if (goBtn && selectedOpt && selectedOpt.dataset.url) {
+      goBtn.href = selectedOpt.dataset.url;
+      goBtn.textContent = cat === 'all' ? 'ดูสินค้าทั้งหมด ↗' : 'ไปหน้าหมวดนี้ ↗';
+    }
+    if (!q.trim() && cat === 'all') {
+      wrap.hidden = true;
+      return;
+    }
+    const items = await loadSearchIndex();
+    const matches = filterSearchItems(items, q, cat);
+    wrap.hidden = false;
+    const shown = Math.min(matches.length, 16);
+    statusEl.textContent = matches.length > 16
+      ? `พบ ${matches.length} รายการ (แสดง ${shown} รายการแรก)`
+      : `พบ ${matches.length} รายการ`;
+    renderSearchCards(resultsEl, matches, 16);
+  }
+
+  input.addEventListener('input', updateFinder);
+  select.addEventListener('change', updateFinder);
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      select.value = 'all';
+      updateFinder();
+      input.focus();
+    });
+  }
+});
 
 // Quote summary generator (client-side only)
 const form = document.querySelector('#quote-form');
@@ -233,32 +315,94 @@ if (form) {
   }
 }
 
-// Catalog photographs pagination, filters & multi-angle thumbs
+// Catalog photographs: pagination, category pills + dropdown sync, in-page search & multi-angle switcher
 document.querySelectorAll('[data-catalog]').forEach(catalog => {
+  function setCardPhoto(card, button) {
+    const main = card.querySelector('.catalog-photo img');
+    const thumbs = card.querySelector('.catalog-thumbs');
+    if (!main || !button) return;
+    main.src = button.dataset.gallerySrc;
+    main.alt = button.dataset.galleryAlt;
+    const allBtns = thumbs ? [...thumbs.querySelectorAll('button[data-gallery-src]')] : [];
+    allBtns.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    const counter = card.querySelector('[data-photo-counter]');
+    if (counter && allBtns.length) {
+      const idx = allBtns.indexOf(button) + 1;
+      counter.textContent = `${idx} / ${allBtns.length}`;
+    }
+    if (typeof button.scrollIntoView === 'function') {
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    }
+  }
+
   catalog.querySelectorAll('.catalog-thumbs').forEach(thumbs => thumbs.addEventListener('click', event => {
     const button = event.target.closest('button[data-gallery-src]');
     if (!button) return;
-    const main = button.closest('.catalog-card').querySelector('.catalog-photo img');
-    main.src = button.dataset.gallerySrc;
-    main.alt = button.dataset.galleryAlt;
-    thumbs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    setCardPhoto(button.closest('.catalog-card'), button);
   }));
+
+  catalog.querySelectorAll('[data-photo-step]').forEach(arrow => arrow.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const card = arrow.closest('.catalog-card');
+    const allBtns = [...card.querySelectorAll('.catalog-thumbs button[data-gallery-src]')];
+    if (!allBtns.length) return;
+    const cur = allBtns.findIndex(b => b.getAttribute('aria-pressed') === 'true');
+    const step = Number(arrow.dataset.photoStep) || 1;
+    const next = (cur + step + allBtns.length) % allBtns.length;
+    setCardPhoto(card, allBtns[next]);
+  }));
+
   const cards = [...catalog.querySelectorAll('.catalog-card')];
   const filters = [...catalog.querySelectorAll('[data-filter]')];
+  const filterSelect = catalog.querySelector('[data-filter-select]');
+  const searchInput = catalog.querySelector('[data-catalog-search]');
+  const emptyEl = catalog.querySelector('[data-catalog-empty]');
   const more = catalog.querySelector('.catalog-more');
   const count = catalog.querySelector('.catalog-count');
   const pageSize = Number(catalog.dataset.pageSize) || 12;
   let selected = 'all';
+  let query = '';
   let limit = pageSize;
+
   function update() {
-    const matching = cards.filter(c => selected === 'all' || c.dataset.category === selected);
+    const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const matching = cards.filter(c => {
+      if (selected !== 'all' && c.dataset.category !== selected) return false;
+      if (!tokens.length) return true;
+      const hay = ((c.dataset.code || '') + ' ' + (c.dataset.label || '')).toLowerCase();
+      return tokens.every(t => hay.includes(t));
+    });
     cards.forEach(c => { c.hidden = true; });
     matching.slice(0, limit).forEach(c => { c.hidden = false; });
     more.hidden = matching.length <= limit;
-    count.textContent = `แสดง ${Math.min(limit, matching.length)} จาก ${matching.length} รายการ`;
+    if (emptyEl) emptyEl.hidden = matching.length > 0;
+    count.textContent = matching.length
+      ? `แสดง ${Math.min(limit, matching.length)} จาก ${matching.length} รายการ`
+      : 'ไม่พบรายการที่ค้นหา';
     filters.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === selected)));
+    if (filterSelect && filterSelect.value !== selected) filterSelect.value = selected;
   }
-  filters.forEach(b => b.addEventListener('click', () => { selected = b.dataset.filter; limit = pageSize; update(); }));
+
+  filters.forEach(b => b.addEventListener('click', () => {
+    selected = b.dataset.filter;
+    limit = pageSize;
+    update();
+  }));
+  if (filterSelect) {
+    filterSelect.addEventListener('change', () => {
+      selected = filterSelect.value;
+      limit = pageSize;
+      update();
+    });
+  }
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      query = searchInput.value;
+      limit = pageSize;
+      update();
+    });
+  }
   more.addEventListener('click', () => { limit += pageSize; update(); });
   update();
 });
@@ -269,7 +413,7 @@ if (requestedCategory) {
   if (filter) filter.click();
 }
 
-// Interactive Hero Visual Switcher (user-driven, zero jittery auto-jump)
+// Interactive Hero Visual Switcher
 document.querySelectorAll('[data-hero-switcher]').forEach(stage => {
   const buttons = [...stage.querySelectorAll('[data-hero-switch]')];
   const slides = [...stage.querySelectorAll('[data-hero-slide]')];
