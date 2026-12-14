@@ -2681,7 +2681,7 @@ body.search-open {
 }
 
 .catalog-search {
-  width: 230px;
+  width: 260px;
   min-height: 40px;
   padding: 7px 14px 7px 36px;
   border-radius: 999px;
@@ -2737,7 +2737,76 @@ body.search-open {
 .catalog-photo-arrow--prev { left: 8px; }
 .catalog-photo-arrow--next { right: 8px; }
 
-@media (max-width: 1180px) {
+/* ── LANGUAGE SWITCHER (TH | EN) & ZERO-FLICKER I18N ─────────────────── */
+body {
+  transition: opacity 0.12s ease;
+}
+
+html.i18n-pending body {
+  opacity: 0;
+}
+
+html[lang="en"] {
+  --font-sans: 'Space Grotesk', 'Anuphan', system-ui, -apple-system, sans-serif;
+  --font-display: 'Space Grotesk', 'Anuphan', system-ui, sans-serif;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 3px 4px 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 70, 43, 0.2);
+  background: rgba(255, 255, 255, 0.86);
+  flex-shrink: 0;
+}
+
+.lang-globe {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--forest);
+  margin-right: 3px;
+}
+
+.lang-globe svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.lang-btn:hover {
+  color: var(--forest-deep);
+}
+
+.lang-btn.is-active,
+.lang-btn[aria-pressed="true"] {
+  background: var(--forest);
+  color: #ffffff;
+}
+
+@media (max-width: 1280px) {
   .header-search-btn span {
     display: none;
   }
@@ -2793,5 +2862,46 @@ body.search-open {
   .catalog-select-wrap,
   .catalog-select {
     width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .studio-header {
+    gap: 8px;
+    padding: 0 4vw;
+  }
+  .studio-brand img {
+    width: 74px;
+  }
+  .studio-actions {
+    gap: 6px;
+  }
+  .lang-switch {
+    min-height: 36px;
+    padding: 2px 3px 2px 6px;
+  }
+  .lang-globe {
+    display: none;
+  }
+  .lang-btn {
+    min-width: 26px;
+    height: 28px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .header-search-btn {
+    min-height: 36px;
+    padding: 0 9px;
+  }
+  .studio-actions .ink-button {
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .studio-actions .ink-button span[aria-hidden="true"] {
+    display: none;
   }
 }
