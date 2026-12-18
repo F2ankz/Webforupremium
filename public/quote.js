@@ -60,6 +60,28 @@ $('#copy').onclick=async()=>{
  try{await navigator.clipboard.writeText($('#quote-summary').textContent);notice.textContent=t('คัดลอกแล้ว','Copied')}
  catch{notice.textContent=t('กรุณาเลือกข้อความเพื่อคัดลอก','Select the text to copy it.')}
 }
+async function referenceImage(file){
+ const image=new Image(),url=URL.createObjectURL(file)
+ try{
+   image.src=url
+   await image.decode()
+   if(image.naturalWidth*image.naturalHeight>20000000)throw Error()
+   const canvas=document.createElement('canvas')
+   let scale=Math.min(1,2000/Math.max(image.naturalWidth,image.naturalHeight))
+   for(let step=0;step<4;step++,scale*=0.75){
+     canvas.width=Math.max(1,Math.round(image.naturalWidth*scale))
+     canvas.height=Math.max(1,Math.round(image.naturalHeight*scale))
+     const ctx=canvas.getContext('2d')
+     ctx.fillStyle='#fff'
+     ctx.fillRect(0,0,canvas.width,canvas.height)
+     ctx.drawImage(image,0,0,canvas.width,canvas.height)
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.85))
+     if(blob && blob.size<1400000)return blob
+   }
+   throw Error()
+ }catch{throw Error('400')}
+ finally{URL.revokeObjectURL(url)}
+}
 form.onsubmit=async e=>{
  e.preventDefault()
  if(submit.disabled)return
@@ -74,6 +96,7 @@ form.onsubmit=async e=>{
    notice.textContent=t('ใช้ไฟล์ JPG หรือ PNG ไม่เกิน 4 MB','Use JPG or PNG up to 4 MB.');return
  }
  const data=new FormData(form)
+ if(!file)data.delete('file')
  requestId??=crypto.randomUUID()
  data.set('id',requestId)
  data.set('lang',document.documentElement.lang)
@@ -83,14 +106,20 @@ form.onsubmit=async e=>{
  notice.textContent=t('กำลังส่งคำขอ…','Submitting…')
  let ok=false
  try{
-   const response=await fetch('/api/quotes',{method:'POST',body:data,signal:AbortSignal.timeout(20000)})
+   const external=new URL(form.action).origin!==location.origin
+   if(external&&file)data.set('file',await referenceImage(file),'reference.jpg')
+   const response=await fetch(form.action,{method:'POST',body:data,headers:external?{'X-ForU-Quote':'1'}:{},credentials:'omit',redirect:'error',referrerPolicy:'origin',signal:AbortSignal.timeout(30000)})
    const body=await response.json().catch(()=>({}))
    if(!response.ok||body.saved!==true||body.id!==requestId)throw Error(String(response.status))
    ok=true
    notice.textContent=t('บันทึกคำขอแล้ว เลขอ้างอิง ','Request saved. Reference ')+body.id
+   if(body.manual){
+     notice.textContent+=t(' · อีเมลแจ้งฝ่ายขายยังไม่เปิดใช้งาน หากต้องการติดต่อทันที กรุณาส่งร่างด้านล่างทางอีเมลหรือ LINE',' · Sales email notifications are pending activation. For immediate contact, send the draft below by email or LINE.')
+     draft()
+   }
    track('generate_lead');track('successful_form_submission')
  }catch(err){
-   notice.textContent=err.message==='429'?t('ส่งคำขอถี่เกินไป กรุณาลองใหม่ภายหลัง','Too many requests. Please try later.'):err.message==='400'?t('ตรวจสอบข้อมูลติดต่อ วันที่ และไฟล์แนบอีกครั้ง','Check the contact details, date and attachment.'):t('ยังยืนยันการรับคำขอไม่ได้ ลองอีกครั้งหรือส่งร่างทางอีเมล','Could not confirm receipt. Retry or send the draft by email.')
+   notice.textContent=err.message==='429'?t('ส่งคำขอถี่เกินไป กรุณาลองใหม่ภายหลัง','Too many requests. Please try later.'):['400','413'].includes(err.message)?t('ตรวจสอบข้อมูลติดต่อ วันที่ และไฟล์แนบอีกครั้ง','Check the contact details, date and attachment.'):t('ยังยืนยันการรับคำขอไม่ได้ ลองอีกครั้งหรือส่งร่างทางอีเมล','Could not confirm receipt. Retry or send the draft by email.')
    draft()
  }finally{
   controls.forEach(b=>b.disabled=false)

@@ -1,0 +1,19 @@
+{
+  "name": "foru-premium-quotes",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-13",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "foru-premium-quotes",
+    "database_id": "a30d71fb-4ae0-4e6c-a088-089faa920d77"
+  }],
+  "ratelimits": [{
+    "name": "SUBMISSIONS",
+    "namespace_id": "54361",
+    "simple": { "limit": 6, "period": 60 }
+  }],
+  "triggers": { "crons": ["*/5 * * * *"] }
+}
