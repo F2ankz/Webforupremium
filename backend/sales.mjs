@@ -10,17 +10,22 @@ export async function configured(env) {
 }
 
 async function relay(subject,text,image) {
-  const form=new FormData()
-  form.set('_subject',subject)
-  form.set('message',text)
-  if(image)form.set('attachment',new Blob([new Uint8Array(image)],{type:'image/jpeg'}),'reference.jpg')
+  const headers={Accept:'application/json',Origin:'https://forupremium.com',Referer:'https://forupremium.com/quote/'}
+  let body
+  if(image) {
+    body=new FormData()
+    body.set('_subject',subject)
+    body.set('message',text)
+    body.set('attachment',new Blob([new Uint8Array(image)],{type:'image/jpeg'}),'reference.jpg')
+  } else {
+    headers['Content-Type']='application/json'
+    body=JSON.stringify({_subject:subject,message:text})
+  }
   const response=await fetch('https://formsubmit.co/ajax/sales@forupremium.com',{
-    method:'POST',signal:AbortSignal.timeout(55000),redirect:'error',
-    headers:{Accept:'application/json',Origin:'https://forupremium.com',Referer:'https://forupremium.com/quote/'},
-    body:form
+    method:'POST',signal:AbortSignal.timeout(65000),redirect:'manual',headers,body
   })
   if(!response.ok)return 'provider_'+response.status
-  const result=await response.json()
+  const result=await response.json().catch(()=>({}))
   if(result.success===true||result.success==='true')return 'accepted'
   if(/activat/i.test(result.message||''))return 'activation'
   return 'no_receipt'

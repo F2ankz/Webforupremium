@@ -39,7 +39,13 @@ test('Validate, persist, deduplicate and retry mail safely', async t=>{
   const mail=[]
   let answer={success:'false',message:'needs Activation'}
   t.mock.method(globalThis,'fetch',async(url,options)=>{
-    mail.push({url,text:options.body.get('message')})
+    const payload=options.body
+    if(typeof payload==='string'){
+      assert.equal(options.headers['Content-Type'],'application/json')
+      mail.push({url,text:JSON.parse(payload).message})
+    }else{
+      mail.push({url,text:payload.get('message'),size:payload.get('attachment').size})
+    }
     return Response.json(answer)
   })
   await worker.scheduled({},env)
@@ -57,10 +63,11 @@ test('Validate, persist, deduplicate and retry mail safely', async t=>{
   assert(row().accepted_at)
   await worker.scheduled({},env)
   assert.equal(mail.length,3)
-  db.exec('UPDATE quotes SET accepted_at=NULL,retry_at=0')
+  db.exec("UPDATE quotes SET accepted_at=NULL,retry_at=0,image=x'ffd8ffd9'")
   answer={success:false}
   await Promise.all([notify(env,id),notify(env,id)])
   assert.equal(mail.length,4)
+  assert.equal(mail[3].size,4)
   assert.equal(row().accepted_at,null)
   assert(row().retry_at>Date.now()/1000)
   env.SUBMISSIONS.limit=async()=>({success:false})
