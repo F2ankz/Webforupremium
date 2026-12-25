@@ -6,6 +6,65 @@
   background: var(--pine);
   color: #fffaf0;
 }
+.holiday-snow, .snow-toggle { display: none }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .holiday-snow {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    container-type: size;
+    pointer-events: none;
+    mask-image: linear-gradient(to right, #0008 30%, black 60%);
+  }
+  .holiday-snow span {
+    position: absolute;
+    top: -6px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, white 40%, #fff9 73%, transparent);
+    animation: snow-fall linear infinite paused;
+  }
+  .holiday-snow.falling span { animation-play-state: running }
+  @keyframes snow-fall {
+    0% { transform: translate(0, 0) }
+    30% { transform: translate(var(--drift), 31cqh) }
+    65% { transform: translate(0, 67cqh) }
+    100% { transform: translate(var(--drift), 103cqh) }
+  }
+  .snow-toggle {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 40px;
+    border: 1px solid #f3cf8c88;
+    border-radius: 50%;
+    background: #091a12cc;
+    color: #fffaf0;
+  }
+  .snow-toggle:hover { background: var(--pine); color: var(--gold) }
+  .snow-toggle::before {
+    content: "";
+    width: 5px;
+    height: 13px;
+    border-inline: 3px solid currentColor;
+  }
+  .snow-toggle.paused::before {
+    width: 0;
+    height: 0;
+    margin-left: 3px;
+    border: 7px solid transparent;
+    border-left: 11px solid currentColor;
+    border-right: 0;
+  }
+}
+@media (max-width: 760px) {
+  .holiday-snow { mask-image: linear-gradient(#0008 42%, black 67%) }
+  .holiday-snow span:nth-child(n+29) { display: none }
+  .snow-toggle { top: 9px; right: 9px }
+}
 .holiday-photo {
   position: absolute;
   z-index: -1;
