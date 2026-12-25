@@ -1,4 +1,85 @@
-/* Use the same container, type, controls and colours as the product catalogue. */
+.holiday {
+  --pine: #091a12;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--pine);
+  color: #fffaf0;
+}
+.holiday-photo {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  width: min(79%, calc(50% + 430px));
+  height: 100%;
+  object-fit: cover;
+  object-position: 66% center;
+  mask-image: linear-gradient(to right, transparent, black 30%);
+}
+.holiday-copy {
+  width: 49%;
+  min-height: clamp(510px, 46vw, 745px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding-block: 42px;
+}
+.holiday-star { display: flex; align-items: center; gap: 14px; color: var(--gold); margin-bottom: 20px }
+.holiday-star::before, .holiday-star::after { content: ""; width: 54px; height: 1px; background: currentColor }
+.holiday-star svg { width: 34px; height: 34px }
+.holiday h1 { font-size: clamp(2.1rem, 4.25vw, 3.95rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.28 }
+.holiday em { color: var(--gold); font-style: normal; font-size: .86em }
+:lang(en) .holiday h1 { font: 500 clamp(3rem, 5.3vw, 5rem)/1.03 Georgia, serif }
+:lang(en) .holiday em { font-style: italic; font-size: .96em }
+.holiday p { color: #f8f4ea; font-size: clamp(1rem, 1.25vw, 1.16rem); line-height: 1.7; max-width: 90%; margin: 20px 0 28px; text-wrap: balance }
+.holiday p span { display: inline-block }
+.holiday strong { display: inline-block; margin-top: 6px; color: var(--gold); font-weight: 600 }
+.holiday .btn { border-color: #f5d79d; color: #fffaf0; background: transparent }
+.holiday .holiday-gifts { background: #aa1e32; border-color: #c6444e }
+.holiday .btn:hover { color: var(--ink); background: #ffe1ac }
+.holiday .btn:focus-visible { outline-color: white }
+.holiday .hero-line-icon path:last-child { fill: var(--pine) }
+.holiday .hero-line-cta:hover path:first-child { fill: var(--pine) }
+.holiday .hero-line-cta:hover path:last-child { fill: white }
+.holiday .hero-line-cta { min-width: 0 }
+#customers { background: var(--cranberry) }
+.trust span { color: #ffe8db }
+@media (min-width: 761px) and (max-width: 1200px) {
+  .holiday-photo { mask-image: linear-gradient(to right, transparent 10%, #0004 25%, black 37%) }
+  .holiday p { max-width: 82% }
+  .holiday .hero-line-cta:not(:hover) { background: var(--pine) }
+}
+@media (max-width: 980px) {
+  .holiday-copy { min-height: 425px; width: 50% }
+  .holiday-photo { width: 76% }
+  .holiday h1 { font-size: 4.35vw }
+  :lang(en) .holiday h1 { font-size: 5.7vw }
+  .holiday .btn { padding-inline: 12px }
+}
+@media (max-width: 760px) {
+  .holiday-copy { width: 100%; text-align: center; align-items: center; min-height: 0; padding: 26px 0 0 }
+  .holiday-star { margin-bottom: 12px }
+  .holiday-star svg { width: 26px; height: 26px }
+  .holiday h1 { font-size: clamp(1.75rem, 9.2vw, 3rem) }
+  :lang(en) .holiday h1 { font-size: clamp(2.4rem, 11vw, 3.6rem) }
+  .holiday p { margin: 12px 0 18px; max-width: 100% }
+  .holiday .foru-hero-actions { justify-content: center; width: 100% }
+  .holiday .hero-line-cta { flex: none }
+  .holiday-photo {
+    position: relative;
+    width: 100%;
+    height: min(82vw, 450px);
+    object-position: right center;
+    margin-top: -10px;
+    mask-image: linear-gradient(transparent, black 17%);
+  }
+}
+@media (max-width: 375px) {
+  .holiday .btn { font-size: .85rem; padding-inline: 8px }
+}
+
 .foru-hero {
   background: var(--light);
   color: var(--ink);
@@ -11,33 +92,14 @@
   padding-block: clamp(32px, 3.25vw, 52px);
 }
 .foru-hero-copy, .foru-hero-stage { min-width: 0 }
-.foru-hero-kicker {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: .86rem;
-  color: var(--muted);
-  font-weight: 600;
-  letter-spacing: .025em;
-  margin-bottom: 16px;
-}
-.kicker-rule { width: 30px; height: 2px; background: #b8914d }
-.foru-hero-copy h1 {
-  font-size: clamp(2rem, 3.45vw, 3.07rem);
+.foru-hero-copy h2 {
+  font-size: clamp(1.6rem, 2.5vw, 2.35rem);
+  margin-bottom: 22px;
   line-height: 1.29;
   color: var(--green);
   font-weight: 700;
   letter-spacing: -.035em;
   text-wrap: initial;
-}
-.foru-hero .nowrap { white-space: nowrap }
-.foru-hero .accent-dot { color: #ad8139 }
-.foru-hero-lead {
-  margin: 18px 0 28px;
-  max-width: 32em;
-  text-wrap: pretty;
-  font-size: clamp(1.05rem, 1.3vw, 1.16rem);
-  line-height: 1.75;
 }
 .foru-hero-actions { display: flex; gap: 12px; flex-wrap: wrap }
 .foru-hero-actions .btn { min-height: 54px; padding: 10px 23px; font-size: 1.0625rem }
@@ -127,18 +189,12 @@
 }
 @media (max-width: 980px) {
   .foru-hero-inner { grid-template-columns: 1fr; gap: 28px }
-  .foru-hero-copy h1 { font-size: clamp(2rem, 5vw, 2.8rem) }
-  .foru-hero-lead { max-width: 37em }
   .foru-hero-stage { width: min(100%, 580px); justify-self: center }
   .hero-stage-caption { display: flex; gap: 12px }
   .hero-switch-bar { justify-content: space-between; column-gap: 8px }
 }
 @media (max-width: 640px) {
   .foru-hero-inner { padding-block: 28px; gap: 22px }
-  .foru-hero-kicker { gap: 8px; font-size: .8rem; letter-spacing: 0; margin-bottom: 12px }
-  .kicker-rule { width: 20px }
-  .foru-hero-copy h1 { font-size: clamp(1.55rem, 7.4vw, 2.62rem); line-height: 1.35 }
-  .foru-hero-lead { font-size: 1rem; line-height: 1.65; margin: 12px 0 18px }
   .foru-hero-actions { gap: 10px }
   .foru-hero-actions .btn { min-height: 48px; padding: 8px 10px; font-size: .95rem; gap: 6px }
   .hero-line-cta { min-width: 0; flex: 1 }
